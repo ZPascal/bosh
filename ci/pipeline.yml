@@ -13,7 +13,6 @@ groups:
       - unit-release
       - unit-director-sqlite
       - unit-director-mysql-8
-      - unit-director-postgres-13
       - unit-director-postgres-15
       - unit-director-postgres-17
       - brats-utils
@@ -80,7 +79,6 @@ groups:
 
   - name: container-images
     jobs:
-      - build-main-postgres-13
       - build-main-postgres-15
       - build-main-postgres-17
       - build-main-mysql-8-0
@@ -104,7 +102,6 @@ jobs:
       - unit-release
       - unit-director-sqlite
       - unit-director-mysql-8
-      - unit-director-postgres-13
       - unit-director-postgres-15
       - unit-director-postgres-17
       - run-bundle-audit
@@ -256,29 +253,6 @@ jobs:
         privileged: true
         params:
           DB: mysql
-          RAKE_TASK: spec:unit:director
-
-  - name: unit-director-postgres-13
-    public: true
-    serial: true
-    serial_groups: [ unit-director-postgres-13 ]
-    build_log_retention:
-      builds: 250
-    plan:
-      - in_parallel:
-          - get: bosh-ci
-          - get: bosh
-            passed: [ gate ]
-            trigger: true
-          - get: integration-postgres-13-image
-      - task: test-rake-task
-        file: bosh-ci/ci/tasks/test-rake-task.yml
-        image: integration-postgres-13-image
-        timeout: 2h
-        privileged: true
-        params:
-          DB: postgresql
-          PG_VERSION: "13"
           RAKE_TASK: spec:unit:director
 
   - name: unit-director-postgres-17
@@ -481,7 +455,6 @@ jobs:
               - unit-release
               - unit-director-sqlite
               - unit-director-mysql-8
-              - unit-director-postgres-13
               - unit-director-postgres-15
               - unit-director-postgres-17
               - integration-mysql
@@ -1654,39 +1627,6 @@ jobs:
         params:
           image: image/image.tar
 
-  - name: build-main-postgres-13
-    public: true
-    serial: true
-    plan:
-      - get: bosh-ci-dockerfiles
-      - get: integration-image
-        trigger: true
-        params:
-          format: oci
-      - task: build-image
-        privileged: true
-        config:
-          platform: linux
-          image_resource:
-            type: registry-image
-            source:
-              repository: concourse/oci-build-task
-          inputs:
-            - name: bosh-ci-dockerfiles
-            - name: integration-image
-          outputs:
-            - name: image
-          params:
-            CONTEXT: bosh-ci-dockerfiles/ci/dockerfiles/main-postgres
-            BUILD_ARG_DB_VERSION: "13"
-            IMAGE_ARG_BASE_IMAGE: integration-image/image.tar
-          run:
-            path: build
-      - put: integration-postgres-13-image
-        no_get: true
-        params:
-          image: image/image.tar
-
   - name: build-main-postgres-17
     public: true
     serial: true
@@ -2495,14 +2435,6 @@ resources:
     type: registry-image
     source:
       repository: ghcr.io/cloudfoundry/bosh/main-mysql-8.0
-      tag: *branch_name
-      username: ((github_read_write_packages.username))
-      password: ((github_read_write_packages.password))
-
-  - name: integration-postgres-13-image
-    type: registry-image
-    source:
-      repository: ghcr.io/cloudfoundry/bosh/main-postgres-13
       tag: *branch_name
       username: ((github_read_write_packages.username))
       password: ((github_read_write_packages.password))
